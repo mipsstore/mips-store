@@ -16,7 +16,7 @@ export const metadata:Metadata={
   title:{default:'MIPS STORE',template:'%s | MIPS STORE'},
   ...(process.env.NEXT_PUBLIC_SITE_URL?{metadataBase:new URL(process.env.NEXT_PUBLIC_SITE_URL)}:{}),
   robots:{index:process.env.STORE_INDEXING==='1',follow:process.env.STORE_INDEXING==='1'},
-  icons:{icon:'/assets/logo-emblem-transparent.png'},
+  icons:{icon:[{url:'/favicon.ico',sizes:'48x48'},{url:'/icon-192.png',type:'image/png',sizes:'192x192'}],apple:'/apple-touch-icon.png'},
 }
 
 export default async function Layout({children}:{children:React.ReactNode}){
