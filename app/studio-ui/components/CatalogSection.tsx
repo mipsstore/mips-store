@@ -8,7 +8,7 @@ import {
   type Locale,
   type ProductConfig,
 } from '../shared/commerce';
-import {studioPrice} from '../catalog';
+import {colorSlugs,studioPrice} from '../catalog';
 import type { Translations } from '../shared/i18n';
 
 interface CatalogSectionProps {
@@ -285,9 +285,13 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                   />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(color.key)}
+                <a
+                  href={`/${locale}/product/${colorSlugs[color.key]}`}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    onOpenProduct(color.key);
+                  }}
                   className="text-start flex-1 flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-[#111111]"
                 >
                   <div className="relative aspect-square w-full bg-[#F3EFE2] overflow-hidden">
@@ -363,7 +367,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       </span>
                     </div>
                   </div>
-                </button>
+                </a>
               </article>
             );
           })}

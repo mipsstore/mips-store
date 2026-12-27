@@ -544,11 +544,9 @@ export const FaqSection: React.FC<
                   {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 </span>
               </button>
-              {isOpen && (
-                <div className="px-5 sm:px-6 pb-4 text-xs sm:text-sm text-[#5C574F] leading-relaxed">
-                  {item.a}
-                </div>
-              )}
+              <div hidden={!isOpen} className="px-5 sm:px-6 pb-4 text-xs sm:text-sm text-[#5C574F] leading-relaxed">
+                {item.a}
+              </div>
             </div>
           );
         })}

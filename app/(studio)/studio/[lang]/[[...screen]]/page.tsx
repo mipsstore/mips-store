@@ -6,6 +6,8 @@ import StudioApp from '@/app/studio-ui/StudioApp'
 import {loadStudioCustomer,loadStudioStorefront} from '@/app/studio-ui/storefront'
 import {studioColor,colorSlugs} from '@/app/studio-ui/catalog'
 import {storefront,storefront as loadCatalog} from '@/lib/db'
+import {publishedPosts} from '@/lib/blog-store'
+import {hasLanguage} from '@/lib/blog'
 import design from '@/app/studio-ui/design.json'
 import {homeSeo,languages,ogLocale,productSeo,siteUrl} from '@/lib/seo'
 
@@ -51,6 +53,8 @@ export default async function Page({params}:Props){
   const [storefront,customer,data]=await Promise.all([loadStudioStorefront(lang),loadStudioCustomer(),loadCatalog()])
   if(color&&!storefront.product.colors.some(item=>item.key===color&&item.enabled))notFound()
   const product=color&&data?data.products.find(p=>p.slug===colorSlugs[color]):undefined
+  // The home page must still open if the articles cannot be read.
+  const guides=page?[]:(await publishedPosts().catch(()=>[])).filter(post=>hasLanguage(post,lang)).slice(0,4).map(post=>({slug:post.slug,title:post.title[lang]}))
   const site=siteUrl()
   const reviews=color?storefront.reviews.filter(review=>review.colorKey===color):[]
   const schema=product&&data?{'@context':'https://schema.org','@type':'Product',name:product.title[lang],description:product.description[lang],
@@ -62,11 +66,11 @@ export default async function Page({params}:Props){
   const graph=[
     {'@context':'https://schema.org','@type':'Organization','@id':site+'/#organization',name:'MIPS STORE',url:site,logo:site+'/assets/mips-logo-transparent.png',
       sameAs:[data?.contact.instagram,data?.contact.tiktok].filter(Boolean),contactPoint:{'@type':'ContactPoint',telephone:'+212663368805',contactType:'customer service',areaServed:'MA',availableLanguage:['fr','ar','en']}},
-    {'@context':'https://schema.org','@type':'WebSite','@id':site+'/#website',name:'MIPS STORE',url:home,inLanguage:lang,publisher:{'@id':site+'/#organization'}},
+    {'@context':'https://schema.org','@type':'WebSite','@id':site+'/#website',name:'MIPS STORE',alternateName:['MIPS STORE Maroc','ميبس ستور','mipsstore.com'],url:site+'/',inLanguage:lang,publisher:{'@id':site+'/#organization'}},
     ...(product?[{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
       {'@type':'ListItem',position:1,name:'MIPS STORE',item:home},
       {'@type':'ListItem',position:2,name:product.title[lang],item:home+'/product/'+product.slug}]}]:[]),
     ...(schema?[schema]:[]),
   ]
-  return <>{graph.map((entry,index)=><script key={index} type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(entry).replaceAll('<','\\u003c')}}/>)}<StudioApp locale={lang} initialPage={page??'home'} initialColor={color} storefront={storefront} customer={customer}/></>
+  return <>{graph.map((entry,index)=><script key={index} type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(entry).replaceAll('<','\\u003c')}}/>)}<StudioApp locale={lang} initialPage={page??'home'} initialColor={color} storefront={storefront} customer={customer} guides={guides}/></>
 }

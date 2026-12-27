@@ -6,6 +6,7 @@ export const homeSeo={
   description:{fr:'Sabots homme en suède et liège, cousus tout autour et confortables au quotidien. 5 coloris, livraison gratuite partout au Maroc et paiement à la livraison.',
     ar:'صابو رجالي من الجلد السويدي والفلين، مخيط بالكامل ومريح طوال اليوم. 5 ألوان، توصيل مجاني لكل مدن المغرب والدفع عند الاستلام.',
     en:'Men’s suede and cork clogs, stitched all around and comfortable every day. 5 colours, free delivery across Morocco and cash on delivery.'},
+  heading:{fr:'Sabot homme en suède et liège au Maroc',ar:'صابو رجالي من الجلد السويدي والفلين بالمغرب',en:'Men’s suede and cork clogs in Morocco'},
   keywords:['sabot homme Maroc','sabot premium Maroc','sabot confortable homme','sabot livraison gratuite Maroc','chaussures homme Maroc','صابو رجالي المغرب','صابو مريح للرجال','صابو رجالي توصيل مجاني'],
 }
 export function productSeo(lang:L,colour:string,price?:number){

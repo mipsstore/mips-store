@@ -23,6 +23,7 @@ import { ReviewsSection } from './components/ReviewsSection';
 import { TrustGrid } from './components/TrustGrid';
 import { displayTotal } from './components/OfferPacks';
 import { MoreModels } from './components/MoreModels';
+import { HomeGuides, type HomeGuide } from './components/HomeGuides';
 import {
   clampQuantity,
   getEffectiveMaxQuantity,
@@ -53,6 +54,7 @@ type Props={
   initialColor?:ColorKey;
   storefront:StudioStorefront;
   customer:CustomerPublicProfile|null;
+  guides?:HomeGuide[];
 };
 
 function cartOutsideStudio(product:ProductConfig){
@@ -64,7 +66,7 @@ function readStorage(key:string):unknown {
   try{return JSON.parse(window.localStorage.getItem(key)??'null')}catch{return null}
 }
 
-export default function StudioApp({locale,initialPage,initialColor,storefront,customer}:Props) {
+export default function StudioApp({locale,initialPage,initialColor,storefront,customer,guides=[]}:Props) {
   const [route,setRoute]=useState<AppRoute>(initialPage as AppRoute);
   const [selectedColor,setSelectedColor]=useState<ColorKey>(initialColor??storefront.product.colors.find(color=>color.enabled)?.key??'beige');
   const [cart,setCart]=useState<CartItemInput[]>([]);
@@ -477,6 +479,8 @@ export default function StudioApp({locale,initialPage,initialColor,storefront,cu
                 return null;
             }
           })}
+
+        {route === 'home' && <HomeGuides guides={guides} locale={locale} priceMad={storefront.product.priceMad} sizes={storefront.product.sizes} />}
 
         {route === 'product' && storefront.product.colors.some(color=>color.enabled) && (
           <ProductDetailView

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Banknote, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { pickText, type ColorKey, type HeroSlide, type Locale } from '../shared/commerce';
 import type { Translations } from '../shared/i18n';
+import { homeSeo } from '@/lib/seo';
 
 interface HeroSliderProps {
   slides: HeroSlide[];
@@ -65,17 +66,18 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
         {/* Mobile stacked above-the-fold layout matching birkenstep.ma mobile */}
         <div className="md:hidden" style={{ backgroundColor: 'var(--theme-surface)' }}>
           <div className="px-5 pt-7 pb-6 space-y-4">
-            <p className="text-[11px] font-semibold tracking-wider uppercase text-[#5C574F]">
-              {t.catalog.kicker} · {t.catalog.colorsCount}
-            </p>
-            <h1
+            <h1 className="text-[11px] font-semibold tracking-wider uppercase text-[#5C574F]">
+              {homeSeo.heading[locale]}
+            </h1>
+            <p
+              data-testid="hero-title"
               className={`font-condensed text-4xl font-extrabold uppercase ${
                 isRtl ? 'leading-[1.16]' : 'leading-[1.02]'
               }`}
               style={{ color: 'var(--theme-ink)' }}
             >
               {pickText(currentSlide.title, locale)}
-            </h1>
+            </p>
             <p className="text-sm text-[#4A453E] leading-relaxed">
               {pickText(currentSlide.subtitle, locale)}
             </p>
@@ -163,19 +165,20 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 lg:py-14 grid grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="col-span-5 space-y-5">
               <div className="flex items-center gap-3">
-                <p className="text-xs font-semibold tracking-widest uppercase text-[#5C574F]">
-                  {t.catalog.kicker} · {t.catalog.colorsCount}
-                </p>
+                <h1 className="text-xs font-semibold tracking-widest uppercase text-[#5C574F]">
+                  {homeSeo.heading[locale]}
+                </h1>
               </div>
 
-              <h1
+              <p
+                data-testid="hero-title"
                 className={`font-condensed text-4xl lg:text-6xl font-extrabold uppercase [text-wrap:balance] ${
                   isRtl ? 'leading-[1.16]' : 'leading-[0.98]'
                 }`}
                 style={{ color: 'var(--theme-ink)' }}
               >
                 {pickText(currentSlide.title, locale)}
-              </h1>
+              </p>
 
               <p className="text-sm lg:text-base text-[#3D3933] leading-relaxed max-w-md">
                 {pickText(currentSlide.subtitle, locale)}
