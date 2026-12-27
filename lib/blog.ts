@@ -20,6 +20,27 @@ export function mergePosts(saved:BlogPost[],builtIn=defaultPosts){
     .sort((a,b)=>b.published_on.localeCompare(a.published_on))
 }
 
+/**
+ * Articles are saved in the existing store_pages table under "blog/<address>", so no database change is needed.
+ * That table has no delete right: a deleted article is a row without a title.
+ */
+export const blogPrefix='blog/'
+export type BlogRow={slug:string;title:unknown;body:unknown;approved:boolean}
+const record=(value:unknown)=>(value&&typeof value==='object'?value:{}) as Record<string,unknown>
+const text=(value:unknown)=>typeof value==='string'?value:''
+const translation=(value:unknown):Translation=>{const v=record(value);return {fr:text(v.fr),ar:text(v.ar),en:text(v.en)}}
+export const toRow=(post:BlogPost):BlogRow=>({slug:blogPrefix+post.slug,title:post.title,approved:post.active,
+  body:{...post.body,excerpt:post.excerpt,image:post.image,image_alt:post.image_alt,published_on:post.published_on}})
+export const deletedRow=(slug:string):BlogRow=>({slug:blogPrefix+slug,title:translation(null),body:translation(null),approved:false})
+/** Null for a deleted article or a row that is not an article. */
+export function fromRow(row:BlogRow):BlogPost|null{
+  const slug=row.slug.startsWith(blogPrefix)?row.slug.slice(blogPrefix.length):'',extra=record(row.body)
+  const title=translation(row.title),body=translation(row.body),published_on=text(extra.published_on)
+  if(!blogSlug.test(slug)||!title.fr||!body.fr||!/^\d{4}-\d{2}-\d{2}$/.test(published_on))return null
+  return {slug,title,body,excerpt:translation(extra.excerpt),image:text(extra.image),image_alt:translation(extra.image_alt),active:row.approved===true,published_on}
+}
+export const fromRows=(rows:BlogRow[])=>rows.map(fromRow).filter(post=>post!==null)
+
 export type Inline={text:string;href?:string}
 export type Block={type:'heading'|'paragraph';content:Inline[]}|{type:'list';items:Inline[][]}
 /** Links accept store paths and https addresses only; anything else stays plain text. */

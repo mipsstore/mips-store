@@ -28,7 +28,6 @@ const errors:Record<BlogError,ReturnType<typeof tr>>={
   image:tr('Cette photo ne peut pas être utilisée. Choisissez-en une autre.','لا يمكن استعمال هذه الصورة. اختر صورة أخرى.','This photo cannot be used. Choose another one.'),
   date:tr('Choisissez une date de publication valide.','اختر تاريخ نشر صحيحاً.','Choose a valid publication date.'),
   exists:tr('Un article avec ce titre existe déjà. Changez le titre français.','يوجد مقال بهذا العنوان. غيّر العنوان الفرنسي.','An article with this title already exists. Change the French title.'),
-  migration:tr('Le blog n’est pas encore activé dans la base de données.','لم يتم تفعيل المدونة بعد في قاعدة البيانات.','The blog is not yet enabled in the database.'),
   database:tr('L’article n’a pas été enregistré. Réessayez.','لم يتم حفظ المقال. حاول مرة أخرى.','The article was not saved. Try again.'),
 }
 

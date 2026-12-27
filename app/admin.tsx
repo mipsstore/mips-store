@@ -40,7 +40,7 @@ const tabs={
 type Tab=keyof typeof tabs
 const access:Record<string,Tab[]>={
  owner:Object.keys(tabs).filter(k=>k!=='coupons') as Tab[],
- catalog:['dashboard','products','gallery','categories','variants','offers','marketing','home','studio_home','reviews','media','blog'],
+ catalog:['dashboard','products','gallery','categories','variants','offers','marketing','home','studio_home','reviews','media'],
  fulfillment:['dashboard','orders','returns','customers','shipping','carriers']
 }
 const blank=tr('','','')

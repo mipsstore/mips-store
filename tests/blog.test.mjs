@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {test} from 'node:test'
-import {blogSlug,defaultPosts,hasLanguage,isPublished,mergePosts,parseBody,parseInline,postLanguages,slugify,today} from '../lib/blog.ts'
+import {blogSlug,defaultPosts,deletedRow,fromRow,hasLanguage,isPublished,mergePosts,parseBody,parseInline,postLanguages,slugify,toRow,today} from '../lib/blog.ts'
 
 test('addresses are built from French titles',()=>{
   assert.equal(slugify('Où acheter des sabots à Fès ? Le guide 2027 !'),'ou-acheter-des-sabots-a-fes-le-guide-2027')
@@ -45,4 +45,12 @@ test('built-in articles are complete in three languages, with existing photos an
       assert.ok(links.length&&links.every(link=>allowed.test(link)||slugs.includes(link)&&link!=='/blog/'+post.slug),post.slug+' '+lang)
     }
   }
+})
+
+test('articles are stored as pages and read back unchanged; anything else is ignored',()=>{
+  for(const post of defaultPosts)assert.deepEqual(fromRow(JSON.parse(JSON.stringify(toRow(post)))),post)
+  assert.equal(fromRow(deletedRow('ancien-article')),null)
+  assert.equal(fromRow({...toRow(defaultPosts[0]),slug:'privacy'}),null)
+  assert.equal(fromRow({slug:'blog/x',title:null,body:'texte',approved:true}),null)
+  assert.equal(fromRow({...toRow(defaultPosts[0]),approved:false}).active,false)
 })

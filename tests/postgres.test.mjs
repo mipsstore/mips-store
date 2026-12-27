@@ -3,6 +3,7 @@ import {readFile,readdir} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {test} from 'node:test'
 import {PGlite} from '@electric-sql/pglite'
+import {defaultPosts,deletedRow,fromRows,toRow} from '../lib/blog.ts'
 
 test('Postgres checkout, RLS, idempotency, last-unit protection and inventory restoration',async()=>{
   const db=new PGlite()
@@ -394,31 +395,30 @@ test('Blog articles: staff only, one address per article, audited',async()=>{
     create table storage.objects(id uuid,bucket_id text); alter table storage.objects enable row level security;`)
     const dir=new URL('../supabase/migrations/',import.meta.url)
     for(const file of (await readdir(dir)).sort())await db.exec(await readFile(new URL(file,dir),'utf8'))
-    // Applying the file a second time changes nothing.
-    await db.exec(await readFile(new URL('20261227120000_blog_posts.sql',dir),'utf8'))
     const [owner,catalog,fulfillment,shopper]=Array.from({length:4},()=>randomUUID())
     await db.query('insert into auth.users values ($1),($2),($3),($4)',[owner,catalog,fulfillment,shopper])
     await db.query("insert into public.staff values ($1,'owner'),($2,'catalog'),($3,'fulfillment')",[owner,catalog,fulfillment])
     const as=async user=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec('set role authenticated')}
-    const text=fr=>JSON.stringify({fr,ar:'',en:''})
-    const add=(slug,title='Titre')=>db.query('insert into public.blog_posts(slug,title,body,active) values ($1,$2,$3,true)',[slug,text(title),text('Texte')])
-    await as(owner);await add('premier-article')
-    await assert.rejects(add('premier-article'),/duplicate key/)
-    await assert.rejects(add('Mauvaise adresse'),/check constraint/)
-    await assert.rejects(add('sans-titre',''),/check constraint/)
-    await as(catalog)
-    assert.equal((await db.query("update public.blog_posts set active=false where slug='premier-article' returning slug")).rows.length,1)
-    for(const user of [fulfillment,shopper]){
+    const post={...defaultPosts[0],slug:'premier-article'}
+    const save=row=>db.query('insert into public.store_pages(slug,title,body,approved) values ($1,$2,$3,$4) on conflict(slug) do update set title=excluded.title,body=excluded.body,approved=excluded.approved returning slug',
+      [row.slug,JSON.stringify(row.title),JSON.stringify(row.body),row.approved])
+    const read=async()=>fromRows((await db.query("select slug,title,body,approved from public.store_pages where slug like 'blog/%'")).rows)
+    await as(owner);await save(toRow(post))
+    assert.deepEqual(await read(),[post])
+    await save(toRow({...post,image:'/assets/blog/nettoyer-sabot-daim-beige.webp'}))
+    assert.equal((await read())[0].image,'/assets/blog/nettoyer-sabot-daim-beige.webp')
+    for(const user of [catalog,fulfillment,shopper]){
       await as(user)
-      assert.equal((await db.query('select * from public.blog_posts')).rows.length,0)
-      await assert.rejects(add('intrus'),/row-level security/)
+      assert.equal((await read()).length,0)
+      await assert.rejects(save(toRow({...post,slug:'intrus'})),/row-level security/)
     }
     await db.exec('reset role; set role anon')
-    await assert.rejects(db.query('select * from public.blog_posts'),/permission denied/)
+    await assert.rejects(read(),/permission denied/)
     await db.exec('reset role; set role service_role')
-    assert.equal((await db.query('select * from public.blog_posts')).rows.length,1)
-    await assert.rejects(db.query('delete from public.blog_posts'),/permission denied/)
+    assert.equal((await read()).length,1)
+    await as(owner);await save(deletedRow(post.slug))
+    assert.equal((await read()).length,0)
     await db.exec('reset role')
-    assert.equal((await db.query("select count(*)::int as n from public.store_audit where entity='blog_posts'")).rows[0].n,2)
+    assert.ok((await db.query("select count(*)::int as n from public.store_audit where entity='store_pages' and record_key='blog/premier-article'")).rows[0].n>=3)
   }finally{await db.close()}
 })

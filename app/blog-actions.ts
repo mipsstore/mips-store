@@ -4,10 +4,9 @@ import {revalidatePath} from 'next/cache'
 import {z} from 'zod'
 import {isLang} from '@/lib/content'
 import {staff} from '@/lib/db'
-import {blogSlug,defaultPosts,slugify} from '@/lib/blog'
-import {isMissingTable} from '@/lib/blog-store'
+import {blogPrefix,blogSlug,defaultPosts,deletedRow,fromRow,slugify,toRow,type BlogPost,type BlogRow} from '@/lib/blog'
 
-export type BlogError='session'|'forbidden'|'title'|'body'|'language'|'length'|'image'|'date'|'exists'|'migration'|'database'
+export type BlogError='session'|'forbidden'|'title'|'body'|'language'|'length'|'image'|'date'|'exists'|'database'
 export type BlogState={error?:BlogError}
 const page=(lang:string)=>'/'+(isLang(lang)?lang:'fr')+'/admin?tab=blog'
 const field=(max:number)=>z.object({fr:z.string().trim().max(max),ar:z.string().trim().max(max),en:z.string().trim().max(max)})
@@ -22,7 +21,7 @@ const schema=z.object({title:field(160),excerpt:field(320),body:field(30000),ima
 
 async function editor(){
   const user=await staff()
-  return !user?'session' as const:['owner','catalog'].includes(user.role)?user:'forbidden' as const
+  return !user?'session' as const:user.role==='owner'?user:'forbidden' as const
 }
 const refresh=()=>revalidatePath('/','layout')
 
@@ -44,11 +43,17 @@ export async function saveBlogPost(lang:string,existing:string|null,_state:BlogS
   const slug=existing??slugify(value.title.fr)
   if(!blogSlug.test(slug)||slug.length>80)return {error:'title'}
   if(!existing&&defaultPosts.some(post=>post.slug===slug))return {error:'exists'}
-  const row={slug,...value,updated_at:new Date().toISOString()},table=user.client.from('blog_posts')
-  const result=await (existing?table.upsert(row):table.insert(row)).select('slug')
+  const table=()=>user.client.from('store_pages')
+  if(!existing){
+    // The address of a deleted article can be used again.
+    const taken=await table().select('slug,title,body,approved').eq('slug',blogPrefix+slug).maybeSingle()
+    if(taken.error)return {error:'database'}
+    if(taken.data&&fromRow(taken.data as BlogRow))return {error:'exists'}
+  }
+  const result=await table().upsert(toRow({slug,...value} as BlogPost)).select('slug')
   if(result.error){
     console.error('Article not saved',{code:result.error.code})
-    return {error:result.error.code==='23505'?'exists':isMissingTable(result.error.code)?'migration':'database'}
+    return {error:'database'}
   }
   if(!result.data?.length)return {error:'forbidden'}
   refresh()
@@ -61,7 +66,7 @@ export async function deleteBlogPost(lang:string,slug:string,form:FormData){
   if(typeof user==='string')redirect(page(lang)+'&error='+user)
   if(form.get('confirm')!=='yes')redirect(page(lang)+'&error=confirm')
   if(!blogSlug.test(slug)||defaultPosts.some(post=>post.slug===slug))redirect(page(lang)+'&error=forbidden')
-  const result=await user.client.from('blog_posts').delete().eq('slug',slug).select('slug')
+  const result=await user.client.from('store_pages').update(deletedRow(slug)).eq('slug',blogPrefix+slug).select('slug')
   if(result.error||!result.data?.length)redirect(page(lang)+'&error='+(result.error?'1':'forbidden'))
   refresh()
   redirect(page(lang)+'&deleted=1')
